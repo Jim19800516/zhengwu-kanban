@@ -1236,7 +1236,7 @@ def main():
 
             for ss in search_sections:
                 sid = ss["id"]
-                if sid not in merged or len(merged[sid]["items"]) < 5:
+                if sid not in merged or len(merged[sid]["items"]) < MAX_PER_SECTION:
                     if sid not in merged:
                         merged[sid] = ss
                     else:
