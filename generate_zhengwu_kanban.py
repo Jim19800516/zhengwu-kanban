@@ -66,6 +66,16 @@ TIMEOUT = 15
 MAX_PER_SECTION = 10
 SIMILARITY_THRESHOLD = 0.75  # 标题相似度阈值（去重用）
 
+
+def _safe_ts(dt):
+    """安全时间戳：越界年份的 naive datetime 在 Windows 上 timestamp() 会抛 OSError/OverflowError"""
+    if not dt:
+        return 0
+    try:
+        return dt.timestamp()
+    except (OSError, OverflowError, ValueError):
+        return 0
+
 # 需要过滤的旧闻/无关内容关键词
 STALE_FILTERS = [
     "新冠", "疫情", "核酸检测", "健康码", "核酸", "无症状感染者",
@@ -1078,7 +1088,8 @@ def build_sections(categorized: dict) -> list:
         def _sort_key(a):
             dt = a.get("time")
             # date_part: datetime.timestamp() for newest-first sorting (higher = newer)
-            date_part = dt.timestamp() if dt else 0
+            # 防御: 部分抓取条目的 time 越界(out of range)会在 Windows 抛 OSError/OverflowError
+            date_part = _safe_ts(dt)
             geo_bonus = calculate_gd_region_bonus(
                 a.get("title","") + " " + a.get("summary","") + " " + a.get("source",""))
             special = 0
@@ -1119,7 +1130,7 @@ def build_sections(categorized: dict) -> list:
                 "time": art.get("time_str", ""),
                 "url": art.get("url", ""),
                 "tags": tags,
-                "_ts": art.get("time").timestamp() if art.get("time") else 0,  # 排序用时间戳
+                "_ts": _safe_ts(art.get("time")),  # 排序用时间戳（越界日期防御）
             }
             items.append(item)
 
